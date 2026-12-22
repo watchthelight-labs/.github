@@ -27,4 +27,5 @@ jobs:
       # GitHub switches scheduled workflows off after 60 days without repository activity, for upstream-watch too.
       # The profile rarely changes, so add an empty commit when the newest is older than 30 days (the job's own token).
       - name: keep the schedules enabled
+        if: always()          # also when the profile step failed: that is when the repo is quiet
         run: python3 tools/keepalive.py
