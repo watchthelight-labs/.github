@@ -505,6 +505,16 @@ class CodeIsNotAMention(unittest.TestCase):
                      "@watchthelight `x`", "a ` b @watchthelight", "text > @watchthelight"):
             self.assertEqual(self.posted(body), 1, body)
 
+    def test_inline_code_does_not_reach_over_a_blank_line(self):
+        # two stray backticks in different paragraphs are not a code span
+        for body in ("a stray ` here\n\n@watchthelight please look\n\nand another ` there",
+                     "a stray ` here\n \t\n@watchthelight please look\n\nand another ` there",
+                     "``x\n\n@watchthelight\n\ny``"):
+            self.assertEqual(self.posted(body), 1, body)
+
+    def test_inline_code_over_a_line_break_is_still_code(self):
+        self.assertEqual(self.posted("`one\n@watchthelight` two"), 0)
+
 
 class Paths(unittest.TestCase):
     """every place an event can come from"""

@@ -14,7 +14,7 @@ Discord accepted, so a run that fails halfway and is run again posts only what i
 when no search result was cut short (incomplete_results) and every message was delivered or refused for good.
 Events that cannot be read are skipped with a warning, so one broken item cannot stop the others. Posts that Discord
 refuses and warnings go to the job summary (GITHUB_STEP_SUMMARY). Mentions in code, in quotes and in inline code
-are not mentions, and no message pings anybody (allowed_mentions)."""
+are not mentions (quotes by decision, see QUOTED), and no message pings anybody (allowed_mentions)."""
 import contextlib, json, os, re, sys, time, urllib.error, urllib.request, urllib.parse
 
 GH = "https://api.github.com"
@@ -29,9 +29,9 @@ TIMEOUT = 30
 # Discord: at most 10 embeds per message and 6000 characters of title, description and author name in all of them
 MAX_EMBEDS, MAX_CHARS = 10, 5500
 MENTION = re.compile(r"(?<!\w)@%s(?![\w-]|\.\w)" % re.escape(ME), re.I)   # the whole handle, not @watchthelight-labs or @watchthelight.org
-# GitHub sends no notification for a mention in these, so they are not mentions here either
+# Code is not a mention for GitHub. Quotes are skipped on the maintainer's decision, not on a proof that GitHub sends nothing for them
 FENCED = re.compile(r"^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?(?:^ {0,3}\1[`~]*[ \t]*$|\Z)", re.M | re.S)
-INLINE = re.compile(r"(`+)(?!`).+?(?<!`)\1(?!`)", re.S)
+INLINE = re.compile(r"(`+)(?!`)(?:(?!\n[ \t]*\n).)+?(?<!`)\1(?!`)", re.S)      # a code span does not cross a blank line
 QUOTED = re.compile(r"^ {0,3}>.*$", re.M)
 
 
