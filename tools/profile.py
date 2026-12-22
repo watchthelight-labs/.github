@@ -26,7 +26,8 @@ def get(url):
 
 def row(r):
     n = r["name"]
-    rel = (f"[![release](https://img.shields.io/github/v/release/{ORG}/{n}?{B}&color=4d7a51&label=)]"
+    # include_prereleases: a repo with nothing but pre-releases gets "no releases or repo not found" otherwise
+    rel = (f"[![release](https://img.shields.io/github/v/release/{ORG}/{n}?{B}&color=4d7a51&label=&include_prereleases)]"
            f"(https://labs.watchthelight.org/{n}/releases/)") if r.get("release") else ""
     desc = (r.get("description") or "").replace("|", "/")
     if len(desc) > 140:
