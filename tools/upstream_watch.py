@@ -49,7 +49,12 @@ def load_state():
             d = json.load(f)
         posted = {str(k): str(v) for k, v in d["posted"].items()}
         until = d.get("until")
-        return posted, until if isinstance(until, str) and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", until) else "", True
+        if not (isinstance(until, str) and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", until)):
+            until = ""
+        elif until > now():
+            print(f"::warning::state file {STATE_FILE} ends its last window in the future ({until}), going by the last successful run")
+            until = ""
+        return posted, until, True
     except (OSError, ValueError, KeyError, AttributeError, TypeError) as e:
         print(f"::warning::state file {STATE_FILE} is not usable ({type(e).__name__}), going by the last successful run")
         return {}, "", False

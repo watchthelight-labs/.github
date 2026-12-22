@@ -371,6 +371,24 @@ class Start(unittest.TestCase):
                 json.dump({"posted": {}, "until": "2026-12-01T02:00:00Z"}, f)
             self.assertEqual(self.since(STATE_FILE=path, LAST_RUN="2026-12-01T08:00:00Z", HOURS=hours), "2026-12-01T02:00:00Z")
 
+    def test_an_end_in_the_future_is_a_warning_and_the_last_run_is_used(self):
+        path = state_file()
+        os.makedirs(os.path.dirname(path))
+        with open(path, "w") as f:
+            json.dump({"posted": {}, "until": "2099-01-01T00:00:00Z"}, f)
+        out = run(Net(), since=None, until="2026-12-01T12:00:00Z", now=NOW, STATE_FILE=path, LAST_RUN="2026-12-01T08:00:00Z")
+        self.assertIn("since 2026-12-01T08:00:00Z", out)
+        self.assertIn("::warning::", out)
+        self.assertEqual(read_state(path)["until"], "2026-12-01T12:00:00Z")      # repaired by the run
+
+    def test_an_end_that_is_not_in_the_future_gives_no_warning(self):
+        path = state_file()
+        os.makedirs(os.path.dirname(path))
+        with open(path, "w") as f:
+            json.dump({"posted": {}, "until": "2026-12-01T12:00:00Z"}, f)      # exactly now
+        out = run(Net(), since=None, until="2026-12-01T12:00:00Z", now=NOW, STATE_FILE=path)
+        self.assertNotIn("::warning::", out)
+
     def test_a_state_file_without_an_end_falls_back_to_the_last_run(self):
         path = state_file()
         os.makedirs(os.path.dirname(path))
