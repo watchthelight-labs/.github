@@ -1,7 +1,9 @@
 # <wtl> project: watchthelight-labs | file: .github/workflows/upstream-watch.yml | author: watchthelight </wtl>
 # On a schedule: post watchthelight's upstream PRs opened, comments and reviews on them, closes and merges, and @mentions
-# to Discord. Written as every 10 minutes, but GitHub starts such runs late or drops them: 8 hours apart on average in
+# to Discord. Written as every 10 minutes, but GitHub starts such runs late or drops them: 9 hours apart on average in
 # December 2026, once 26. Nothing is lost, each run starts where the last one ended, but a post can be a day old.
+# The events already posted and the end of the last complete window are kept in the Actions cache (.watch-state), so a
+# run that failed halfway can be run again without posting twice.
 name: upstream-watch
 on:
   schedule:
@@ -9,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       hours:
-        description: "look back this many hours instead of to the last run"
+        description: "look back this many hours, or to the end of the last complete window if that is further back"
         default: ""
       test:
         description: "also post a 'running' message"
@@ -25,24 +27,36 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-      - name: since the last successful run
+      - name: restore the state of the last runs
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
+        with:
+          path: .watch-state
+          key: upstream-watch-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: upstream-watch-state-
+      - name: last successful run and this run
         id: since
         env:
           GH_TOKEN: ${{ github.token }}
-          HOURS: ${{ inputs.hours }}
         run: |
-          if [ -n "$HOURS" ]; then s=$(date -u -d "-$HOURS hours" +%Y-%m-%dT%H:%M:%SZ)
-          else s=$(gh run list -R "$GITHUB_REPOSITORY" -w upstream-watch -s success -L 1 --json createdAt --jq '.[0].createdAt // empty')
-               [ -n "$s" ] || s=$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ); fi
+          # without a state file the window starts at the last successful run
+          last=$(gh run list -R "$GITHUB_REPOSITORY" -w upstream-watch -s success -L 1 --json createdAt --jq '.[0].createdAt // empty')
           # this run's own creation time ends the window; the next run starts from it, so no event is posted twice
           u=$(gh run view "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" --json createdAt --jq .createdAt)
-          echo "since=$s" >> "$GITHUB_OUTPUT"; echo "until=$u" >> "$GITHUB_OUTPUT"; echo "since $s until $u"
+          echo "last=$last" >> "$GITHUB_OUTPUT"; echo "until=$u" >> "$GITHUB_OUTPUT"; echo "last success $last, until $u"
       - name: post to Discord
         env:
           GITHUB_TOKEN: ${{ github.token }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-          SINCE: ${{ steps.since.outputs.since }}
+          LAST_RUN: ${{ steps.since.outputs.last }}
+          HOURS: ${{ inputs.hours }}
+          STATE_FILE: .watch-state/state.json
           UNTIL: ${{ steps.since.outputs.until }}
           WATCH_REPOS: nullmoth/nvidia-macos-driver nullmoth/1401
           TEST: ${{ inputs.test && '1' || '0' }}
         run: python3 tools/upstream_watch.py
+      - name: keep the state for the next run
+        if: always()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
+        with:
+          path: .watch-state
+          key: upstream-watch-state-${{ github.run_id }}-${{ github.run_attempt }}

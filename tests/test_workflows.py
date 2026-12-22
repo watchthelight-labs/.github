@@ -51,5 +51,63 @@ class Schedules(unittest.TestCase):
         self.assertIn("GITHUB_RUN_ID", text)
 
 
+    def test_the_keepalive_step_runs_even_when_the_profile_step_fails(self):
+        step = [s for s in steps("profile.yml") if "tools/keepalive.py" in str(s.get("run", ""))]
+        self.assertEqual(len(step), 1)
+        self.assertIn("always()", str(step[0].get("if", "")))
+
+
+@unittest.skipUnless(yaml, "PyYAML not installed")
+class Watcher(unittest.TestCase):
+    """what the watcher's window and its state depend on"""
+    def setUp(self):
+        self.wf = load("upstream-watch.yml")
+        self.steps = steps("upstream-watch.yml")
+
+    def test_it_runs_on_a_schedule_with_read_only_rights_and_one_run_at_a_time(self):
+        self.assertTrue(self.wf["on"]["schedule"][0]["cron"])
+        self.assertIn("workflow_dispatch", self.wf["on"])
+        self.assertEqual(self.wf["permissions"], {"contents": "read", "actions": "read"})
+        self.assertEqual(self.wf["concurrency"], "upstream-watch")
+
+    def test_the_fallback_start_is_the_last_successful_run(self):
+        text = "\n".join(str(s.get("run", "")) for s in self.steps)
+        self.assertIn("-s success", text)
+        self.assertIn("-w upstream-watch", text)
+
+    def test_the_state_is_restored_before_the_run_and_saved_whatever_happens(self):
+        names = [s.get("uses", "").split("@")[0] for s in self.steps]
+        restore, run, save = (names.index("actions/cache/restore"), next(i for i, s in enumerate(self.steps) if "upstream_watch.py" in str(s.get("run", ""))),
+                              names.index("actions/cache/save"))
+        self.assertLess(restore, run)
+        self.assertLess(run, save)
+        self.assertEqual(self.steps[save].get("if"), "always()")
+        self.assertEqual(self.steps[restore]["with"]["path"], self.steps[save]["with"]["path"])
+        self.assertTrue(self.steps[restore]["with"]["restore-keys"])
+        self.assertTrue(self.steps[save]["with"]["key"].startswith(self.steps[restore]["with"]["restore-keys"]))
+        self.assertIn("run_attempt", self.steps[save]["with"]["key"])      # a saved key can't be written again
+
+    def test_the_script_is_given_the_state_file_inside_the_cached_folder(self):
+        env = next(s for s in self.steps if "upstream_watch.py" in str(s.get("run", "")))["env"]
+        self.assertTrue(env["STATE_FILE"].startswith(self.steps[[s.get("uses", "").split("@")[0] for s in self.steps].index("actions/cache/save")]["with"]["path"] + "/"))
+        for name in ("LAST_RUN", "HOURS", "UNTIL"):
+            self.assertIn(name, env)
+        self.assertNotIn("SINCE", env)
+
+    def test_the_hours_input_reaches_the_script(self):
+        self.assertIn("hours", self.wf["on"]["workflow_dispatch"]["inputs"])
+
+    def test_the_tests_run_on_every_pull_request_and_push_to_main(self):
+        wf = load("tests.yml")
+        self.assertIn("pull_request", wf["on"])
+        self.assertEqual(wf["on"]["push"]["branches"], ["main"])
+        self.assertTrue(any("unittest discover" in str(s.get("run", "")) for s in steps("tests.yml")))
+        self.assertEqual(wf["permissions"], {"contents": "read"})
+
+    def test_the_state_folder_is_not_committed(self):
+        root = Path(__file__).resolve().parents[1]
+        self.assertIn(".watch-state/", (root / ".gitignore").read_text(encoding="utf-8").split())
+
+
 if __name__ == "__main__":
     unittest.main()
