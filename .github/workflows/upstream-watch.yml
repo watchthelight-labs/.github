@@ -1,5 +1,7 @@
 # <wtl> project: watchthelight-labs | file: .github/workflows/upstream-watch.yml | author: watchthelight </wtl>
-# Every 10 minutes: post watchthelight's upstream PRs opened, comments and reviews on them, closes and merges, and @mentions to Discord.
+# On a schedule: post watchthelight's upstream PRs opened, comments and reviews on them, closes and merges, and @mentions
+# to Discord. Written as every 10 minutes, but GitHub starts such runs late or drops them: 8 hours apart on average in
+# December 2026, once 26. Nothing is lost, each run starts where the last one ended, but a post can be a day old.
 name: upstream-watch
 on:
   schedule:

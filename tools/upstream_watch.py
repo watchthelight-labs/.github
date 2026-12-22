@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # <wtl> project: watchthelight-labs | file: tools/upstream_watch.py | author: watchthelight </wtl>
 """Posts upstream activity to Discord for each repo of WATCH_REPOS: watchthelight's PRs opened, comments and reviews
-on his PRs, his PRs being closed or merged, and @mentions. Run by .github/workflows/upstream-watch.yml every 10 minutes.
+on his PRs, his PRs being closed or merged, and @mentions. Run on a schedule by .github/workflows/upstream-watch.yml.
 It posts what happened from SINCE up to, not including, UNTIL (ISO times). The workflow gives it the creation time of
 the previous successful run and of this run, so the windows of two runs meet exactly: nothing is posted twice or
 skipped, however late a run starts. UNTIL defaults to now."""

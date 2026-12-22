@@ -2,7 +2,7 @@
 # <wtl> project: watchthelight-labs | file: tools/profile.py | author: watchthelight </wtl>
 """Write profile/README.md (the org's front page on github.com) from the same data as labs.watchthelight.org:
 the site's site.json (groups, blurbs) and its repos.json (the live repo list it was built from). No tokens needed:
-both are public. Run by .github/workflows/profile.yml every 6 hours; commits only when the text changed.
+both are public. Run on a schedule by .github/workflows/profile.yml; commits only when the text changed.
 
   python tools/profile.py
 """
@@ -47,7 +47,6 @@ def row(r):
 
 
 def main():
-    import os
     site, repos = get(os.environ.get("PROFILE_SITE", SITE_JSON)), get(os.environ.get("PROFILE_REPOS", REPOS_JSON))
     by = {r["name"]: r for r in repos}
     placed = [n for g in site["groups"] for n in g["repos"]]
@@ -81,7 +80,7 @@ def main():
         if not items:
             continue
         out += ["", f"### {g['title']}", "", "| | | |", "|---|---|---|"] + [row(r) for r in items]
-    out += ["", "<sub>Generated from the live repo list every 6 hours by tools/profile.py.</sub>", ""]
+    out += ["", "<sub>Generated from the live repo list about once a day by tools/profile.py.</sub>", ""]
     text = "\n".join(out)
     p = ROOT / "profile" / "README.md"
     old = p.read_text(encoding="utf-8") if p.exists() else ""
