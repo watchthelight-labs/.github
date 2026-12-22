@@ -22,6 +22,16 @@ def steps(name):
 
 @unittest.skipUnless(yaml, "PyYAML not installed")
 class Schedules(unittest.TestCase):
+    def test_a_scheduled_repo_keeps_itself_active(self):
+        # GitHub disables scheduled workflows after 60 days without repository activity; one job with write access
+        # adds a commit when the repo has been quiet. Any scheduled workflow's run counts: they share the repo.
+        scheduled = [f.name for f in WF.glob("*.yml") if "schedule" in load(f.name)["on"]]
+        self.assertTrue(scheduled)
+        keep = [j for n in scheduled for j in load(n)["jobs"].values()
+                if any("tools/keepalive.py" in str(s.get("run", "")) for s in j["steps"])]
+        self.assertTrue(keep, "no scheduled job runs tools/keepalive.py")
+        self.assertEqual(load("profile.yml")["permissions"].get("contents"), "write")
+
     def test_the_watcher_window_is_bounded_by_its_own_run(self):
         text = "\n".join(str(s.get("run", "")) + str(s.get("env", "")) for s in steps("upstream-watch.yml"))
         self.assertIn("UNTIL", text)

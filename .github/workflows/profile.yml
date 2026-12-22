@@ -23,3 +23,7 @@ jobs:
           git config user.email admin@watchthelight.org
           git commit -am "profile: refresh from the live repo list"
           git push
+      # GitHub switches scheduled workflows off after 60 days without repository activity, for upstream-watch too.
+      # The profile rarely changes, so add an empty commit when the newest is older than 30 days (the job's own token).
+      - name: keep the schedules enabled
+        run: python3 tools/keepalive.py
