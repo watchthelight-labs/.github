@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # <wtl> project: watchthelight-labs | file: tools/upstream_watch.py | author: watchthelight </wtl>
 """Posts upstream activity to Discord for each repo of WATCH_REPOS: watchthelight's PRs opened, comments and reviews
-on his PRs, his PRs being closed or merged, and @mentions. Run by .github/workflows/upstream-watch.yml every 10 minutes;
+on his PRs, his PRs being closed or merged, and @mentions. Run by .github/workflows/upstream-watch.yml every 10 minutes.
 SINCE (ISO time) is the start of the previous successful run, so nothing is posted twice or skipped."""
-import json, os, re, sys, urllib.request, urllib.parse
+import json, os, re, sys, time, urllib.error, urllib.request, urllib.parse
 
 GH = "https://api.github.com"
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
@@ -11,6 +11,8 @@ HOOK = os.environ["DISCORD_WEBHOOK"]
 ME = os.environ.get("WATCH_USER", "watchthelight")
 REPOS = os.environ.get("WATCH_REPOS", "nullmoth/nvidia-macos-driver").split()
 SINCE = os.environ["SINCE"]
+# Discord: at most 10 embeds per message and 6000 characters of title, description and author name in all of them
+MAX_EMBEDS, MAX_CHARS = 10, 5500
 MENTION = re.compile(r"(?<!\w)@%s(?![\w-]|\.\w)" % re.escape(ME), re.I)   # the whole handle, not @watchthelight-labs or @watchthelight.org
 
 
@@ -95,11 +97,49 @@ if os.environ.get("TEST") == "1":
     post("upstream watch is running", "https://github.com/watchthelight-labs/.github/actions",
          f"Watching {', '.join(REPOS)} for comments on PRs by {ME}, closes and merges, and mentions.", 0x95A5A6, "upstream-watch")
 
+def size(p):
+    return len(p["title"]) + len(p["description"] or "") + len(p["author"]["name"])
+
+
+def batches(items):
+    cur, n = [], 0
+    for p in items:
+        if cur and (len(cur) == MAX_EMBEDS or n + size(p) > MAX_CHARS):
+            yield cur
+            cur, n = [], 0
+        cur.append(p)
+        n += size(p)
+    if cur:
+        yield cur
+
+
+def send(embeds):
+    """One message. True when Discord took it, False when it refused the content (400 or 413). A 429 or 5xx is tried
+    again a few times, then raised. Any other error (401, 403, 404: a wrong or deleted webhook) is raised at once, so
+    the run fails and the same window is tried again by the next one."""
+    req = urllib.request.Request(HOOK, data=json.dumps({"username": "NullMoth watch", "embeds": embeds}).encode(),
+                                 headers={"Content-Type": "application/json", "User-Agent": "upstream-watch"})
+    for attempt in range(4):
+        try:
+            urllib.request.urlopen(req).read()
+            return True
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 413):
+                print(f"::warning::Discord refused a message of {len(embeds)} embed(s): HTTP {e.code}")
+                return False
+            if attempt == 3 or not (e.code == 429 or e.code >= 500):
+                raise
+            try:
+                wait = min(float((e.headers or {}).get("Retry-After") or 0), 30)
+            except ValueError:
+                wait = 0
+            time.sleep(max(wait, 2 * (attempt + 1)))
+
+
 seen = set()
-for i in range(0, len(posts), 10):
-    batch = [p for p in posts[i:i + 10] if not (p["url"] in seen or seen.add(p["url"]))]
-    if batch:
-        req = urllib.request.Request(HOOK, data=json.dumps({"username": "NullMoth watch", "embeds": batch}).encode(),
-                                     headers={"Content-Type": "application/json", "User-Agent": "upstream-watch"})
-        urllib.request.urlopen(req).read()
-print(f"since {SINCE}: {len(posts)} post(s)")
+unique = [p for p in posts if not (p["url"] in seen or seen.add(p["url"]))]
+for batch in batches(unique):
+    if not send(batch) and len(batch) > 1:
+        for p in batch:   # one refused post must not take the others with it
+            send([p])
+print(f"since {SINCE}: {len(unique)} post(s)")

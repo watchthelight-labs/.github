@@ -99,5 +99,56 @@ class Mentions(unittest.TestCase):
             self.assertEqual(self.posted(body), 0, body)
 
 
+class Batches(unittest.TestCase):
+    def test_a_burst_of_long_comments_fits_discords_limit(self):
+        net = Net([comment(i, "x" * 2000, user="a-user-with-a-long-name-here") for i in range(1, 9)])
+        run(net)
+        self.assertEqual(len(embeds(net)), 8)
+        self.assertGreater(len(net.sent), 1)
+        for msg in net.sent:
+            self.assertLessEqual(chars(msg), 6000)
+            self.assertLessEqual(len(msg["embeds"]), 10)
+
+    def test_short_posts_still_go_together(self):
+        net = Net([comment(i, "short") for i in range(1, 8)])
+        run(net)
+        self.assertEqual(len(net.sent), 1)
+        self.assertEqual(len(embeds(net)), 7)
+
+    def test_no_url_is_posted_twice(self):
+        net = Net([comment(1, "a"), comment(1, "a")])
+        run(net)
+        self.assertEqual(len(embeds(net)), 1)
+
+
+class Failures(unittest.TestCase):
+    def test_a_rate_limited_batch_is_sent_again_once(self):
+        net = Net([comment(1, "a"), comment(2, "b")], hook_errors=[http_error(429, retry_after=1)])
+        run(net)
+        self.assertEqual(len(embeds(net)), 2)
+
+    def test_a_refused_batch_is_split_and_the_bad_post_dropped(self):
+        net = Net([comment(1, "good"), comment(2, "bad"), comment(3, "good too")],
+                  hook_errors=[http_error(400), None, http_error(400), None])
+        run(net)                       # no exception: the run is a success and its window moves on
+        self.assertEqual(len(embeds(net)), 2)
+
+    def test_a_bad_webhook_fails_the_run(self):
+        for code in (401, 403, 404):
+            net = Net([comment(1, "a"), comment(2, "b")], hook_errors=[http_error(code)] * 5)
+            with self.assertRaises(urllib.error.HTTPError, msg=str(code)):
+                run(net)
+
+    def test_a_too_large_request_is_split(self):
+        net = Net([comment(1, "a"), comment(2, "b")], hook_errors=[http_error(413), None, None])
+        run(net)
+        self.assertEqual(len(embeds(net)), 2)
+
+    def test_discord_down_fails_the_run(self):
+        net = Net([comment(1, "a")], hook_errors=[http_error(500)] * 6)
+        with self.assertRaises(urllib.error.HTTPError):
+            run(net)
+
+
 if __name__ == "__main__":
     unittest.main()
