@@ -3,7 +3,7 @@
 """Posts upstream activity to Discord for each repo of WATCH_REPOS: watchthelight's PRs opened, comments and reviews
 on his PRs, his PRs being closed or merged, and @mentions. Run by .github/workflows/upstream-watch.yml every 10 minutes;
 SINCE (ISO time) is the start of the previous successful run, so nothing is posted twice or skipped."""
-import json, os, sys, urllib.request, urllib.parse
+import json, os, re, sys, urllib.request, urllib.parse
 
 GH = "https://api.github.com"
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
@@ -11,6 +11,11 @@ HOOK = os.environ["DISCORD_WEBHOOK"]
 ME = os.environ.get("WATCH_USER", "watchthelight")
 REPOS = os.environ.get("WATCH_REPOS", "nullmoth/nvidia-macos-driver").split()
 SINCE = os.environ["SINCE"]
+MENTION = re.compile(r"(?<!\w)@%s(?![\w-]|\.\w)" % re.escape(ME), re.I)   # the whole handle, not @watchthelight-labs or @watchthelight.org
+
+
+def mentioned(text):
+    return bool(MENTION.search(text or ""))
 
 
 def gh(path, params=None):
@@ -48,7 +53,6 @@ def post(title, url, body, color, who):
 
 
 for repo in REPOS:
-    mentioned = lambda text: f"@{ME}".lower() in (text or "").lower()
     # issue and PR conversation comments
     for c in gh(f"/repos/{repo}/issues/comments", {"since": SINCE, "per_page": 100}):
         if c["created_at"] < SINCE or c["user"]["login"] == ME:
