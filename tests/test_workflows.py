@@ -36,7 +36,10 @@ class Schedules(unittest.TestCase):
         self.assertEqual(load("profile.yml")["permissions"].get("contents"), "write")
 
     def test_foreign_code_is_pinned(self):
-        """a tag can be moved to other code later, a commit can't"""
+        """a tag can be moved to other code later; a commit can't, and neither can a wheel with its hash"""
+        installs = [s["run"] for f in WF.glob("*.yml") for s in steps(f.name) if "pip install" in str(s.get("run", ""))]
+        self.assertTrue(installs, "the tests need PyYAML")
+        self.assertTrue(all("--require-hashes" in run for run in installs), installs)
         for f in WF.glob("*.yml"):
             for s in steps(f.name):
                 if "uses" in s:
