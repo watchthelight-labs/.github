@@ -1,10 +1,13 @@
 # <wtl> project: watchthelight-labs | file: tests/test_workflows.py | author: watchthelight </wtl>
+import os
 import unittest
 from pathlib import Path
 
 try:
     import yaml
 except ImportError:   # the workflow checks need PyYAML
+    if os.environ.get("CI"):
+        raise
     yaml = None
 
 WF = Path(__file__).resolve().parents[1] / ".github" / "workflows"
@@ -31,6 +34,13 @@ class Schedules(unittest.TestCase):
                 if any("tools/keepalive.py" in str(s.get("run", "")) for s in j["steps"])]
         self.assertTrue(keep, "no scheduled job runs tools/keepalive.py")
         self.assertEqual(load("profile.yml")["permissions"].get("contents"), "write")
+
+    def test_foreign_code_is_pinned(self):
+        """a tag can be moved to other code later, a commit can't"""
+        for f in WF.glob("*.yml"):
+            for s in steps(f.name):
+                if "uses" in s:
+                    self.assertRegex(s["uses"], r"^[\w./-]+@[0-9a-f]{40}$", f.name)
 
     def test_the_watcher_window_is_bounded_by_its_own_run(self):
         text = "\n".join(str(s.get("run", "")) + str(s.get("env", "")) for s in steps("upstream-watch.yml"))
