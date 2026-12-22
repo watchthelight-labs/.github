@@ -34,9 +34,20 @@ body:
     id: kext
     attributes:
       label: Kext and version, plus Lilu and other kexts it needs
-      placeholder: MtkBt 0.2.4, BlueToolFixup 2.7.2
+      placeholder: WTLIntelGfx 0.0.48, Lilu 1.7.2
     validations:
       required: true
+  - type: input
+    id: boot
+    attributes:
+      label: boot-args, SIP and Secure Boot
+      description: "`nvram boot-args`, `csrutil status`, and SecureBootModel from config.plist"
+      placeholder: -v keepsyms=1, SIP custom, SecureBootModel Disabled
+  - type: input
+    id: screen
+    attributes:
+      label: Which GPU drives the screen
+      description: Only for graphics problems on a machine with two GPUs. Say what the BIOS is set to (hybrid or discrete) and which port the monitor is on.
   - type: textarea
     id: what
     attributes:
@@ -53,14 +64,14 @@ body:
     attributes:
       label: Logs
       description: |
-        Run these in Terminal and paste the output. Replace <Name> with the kext name (MtkBt, MtkWlan, XeGfx ...).
+        Run these in Terminal and paste the output. Replace <Name> with the driver's name in ioreg, which the repo's README gives (XeGfxResident for WTLIntelGfx, WTLWireless or WTLWirelessBt for WTLWireless).
         ```
         sw_vers
         kmutil showloaded --list-only | grep -iE "watchthelight|lilu|<Name>"
         ioreg -r -c <Name> -l -w0
         log show --last 10m --predicate 'eventMessage CONTAINS[c] "<Name>"' | tail -n 200
         ```
-        Wi-Fi: attach the archive from `bash tools/mtk-report.sh` in mt7925-hackintosh-wifi instead.
+        Wi-Fi: attach the archive from `bash tools/mtk-report.sh` in WTLWireless instead.
         After a panic: attach the newest panic*.ips from /Library/Logs/DiagnosticReports (or Console > Crash Reports).
       render: text
   - type: checkboxes

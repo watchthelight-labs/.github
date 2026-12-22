@@ -5,7 +5,7 @@ Where to ask what:
 - **A bug in one of our drivers or tools:** open an issue in that repo and fill in the form. One problem per issue.
 - **It works (or doesn't) on your machine:** open an issue in that repo with the hardware report form. Reports from hardware I don't own are how the tested lists grow.
 - **Questions and setup help:** [GitHub Discussions](https://github.com/orgs/watchthelight-labs/discussions). Use it for "how do I", "which kext do I need", or "is my card supported".
-- **NullMoth's NVIDIA driver itself:** NvGfx is a fork. If the problem also happens with NullMoth's own release, report it at [nullmoth/nvidia-macos-driver](https://github.com/nullmoth/nvidia-macos-driver/issues).
+- **NullMoth's NVIDIA driver itself:** WTLNvidiaGfx is a fork. If the problem also happens with NullMoth's own release, report it at [nullmoth/nvidia-macos-driver](https://github.com/nullmoth/nvidia-macos-driver/issues).
 - **General OpenCore setup:** the [Dortania guide](https://dortania.github.io/OpenCore-Install-Guide/) covers most of it.
 - **Security problems:** see [SECURITY.md](SECURITY.md). Please don't post them in public.
 
