@@ -24,14 +24,22 @@ def get(url):
         return json.load(r)
 
 
+def short(text, limit=140):
+    """cut at a word; a sentence that names the licence or gives credit stays"""
+    if len(text) <= limit:
+        return text
+    cut = text[:limit - 3].rsplit(" ", 1)[0].rstrip(".,;:") + "..."
+    keep = [s for s in re.split(r"(?<=\.)\s+", text)[1:] if re.search(r"PolyForm|\bcredit", s) and s not in cut]
+    return " ".join([cut, *keep])
+
+
 def row(r):
     n = r["name"]
     # include_prereleases: a repo with nothing but pre-releases gets "no releases or repo not found" otherwise
     rel = (f"[![release](https://img.shields.io/github/v/release/{ORG}/{n}?{B}&color=4d7a51&label=&include_prereleases)]"
            f"(https://labs.watchthelight.org/{n}/releases/)") if r.get("release") else ""
-    desc = (r.get("description") or "").replace("|", "/")
-    if len(desc) > 140:
-        desc = desc[:137].rsplit(" ", 1)[0].rstrip(".,;:") + "..."
+    desc = short((r.get("description") or "").replace("|", "/"))
+    desc = re.sub(r"([\[\]*`])", r"\\\1", desc.replace("&", "&amp;").replace("<", "&lt;"))      # it is text, not markdown
     return f"| [**{n}**](https://labs.watchthelight.org/{n}/) | {desc} | {rel} |"
 
 
