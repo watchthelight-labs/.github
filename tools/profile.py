@@ -41,17 +41,18 @@ def row(r):
     # include_prereleases: a repo with nothing but pre-releases gets "no releases or repo not found" otherwise
     rel = (f"[![release](https://img.shields.io/github/v/release/{ORG}/{n}?{B}&color=4d7a51&label=&include_prereleases)]"
            f"(https://labs.watchthelight.org/{n}/releases/)") if r.get("release") else ""
-    desc = short((r.get("description") or "").replace("|", "/"))
-    desc = re.sub(r"([\[\]*`])", r"\\\1", desc.replace("&", "&amp;").replace("<", "&lt;"))      # it is text, not markdown
+    desc = short(" ".join((r.get("description") or "").split()))      # one line: a line break would split the table row
+    desc = re.sub(r"([\[\]*`\\|])", r"\\\1", desc.replace("&", "&amp;").replace("<", "&lt;"))      # it is text, not markdown
     return f"| [**{n}**](https://labs.watchthelight.org/{n}/) | {desc} | {rel} |"
 
 
 def main():
     site, repos = get(os.environ.get("PROFILE_SITE", SITE_JSON)), get(os.environ.get("PROFILE_REPOS", REPOS_JSON))
+    repos = [r for r in repos if isinstance(r, dict) and r.get("name")]
     by = {r["name"]: r for r in repos}
     placed = [n for g in site["groups"] for n in g["repos"]]
-    if 2 * sum(n in by for n in placed) < len(placed):
-        sys.exit(f"{len(by)} repos in the list, and most of the {len(placed)} that site.json places are missing: something is wrong with it, nothing written")
+    if 3 * sum(n in by for n in placed) < 2 * len(placed):
+        sys.exit(f"{len(by)} repos in the list, and fewer than two thirds of the {len(placed)} that site.json places are there: something is wrong with it, nothing written")
     groups = [dict(g) for g in site["groups"]]
     rest = sorted((n for n in by if not any(n in g["repos"] for g in groups)), key=str.lower)
     if rest:

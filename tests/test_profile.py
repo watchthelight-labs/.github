@@ -51,7 +51,24 @@ class Row(unittest.TestCase):
 
     def test_a_description_is_text(self):
         cell = P.row(repo("A", description="a](https://example.org) <img src=x> | *b* `c`")).split(" | ")[1]
-        self.assertEqual(cell, r"a\](https://example.org) &lt;img src=x> / \*b\* \`c\`")
+        self.assertEqual(cell, r"a\](https://example.org) &lt;img src=x> \| \*b\* \`c\`")
+
+    def test_a_line_break_does_not_split_the_row(self):
+        row = P.row(repo("A", description="line1\nline2\r\n\n  line3\t\tend"))
+        self.assertNotIn("\n", row)
+        self.assertNotIn("\r", row)
+        self.assertIn("| line1 line2 line3 end |", row)
+
+    def test_a_backslash_stays_a_backslash(self):
+        # a\*b is written as a\\\*b: the backslash is doubled and the star is escaped
+        self.assertIn(r"| a\\\*b |", P.row(repo("A", description=r"a\*b")))
+        self.assertIn(r"| C:\\dir |", P.row(repo("A", description=r"C:\dir")))
+
+    def test_a_pipe_is_escaped_not_replaced(self):
+        self.assertIn(r"| a \| b |", P.row(repo("A", description="a | b")))
+
+    def test_plain_text_is_left_alone(self):
+        self.assertIn("| Fork of a driver, with notes (v2). |", P.row(repo("A", description="Fork of a driver, with notes (v2).")))
 
 
 class Whole(unittest.TestCase):
@@ -74,6 +91,25 @@ class Whole(unittest.TestCase):
             code, out, text = run(repos)
             self.assertNotEqual(code, 0, out)
             self.assertEqual(text, "old text\n")
+
+    def test_half_of_the_placed_repos_is_not_enough(self):
+        # site.json places four; with two of them the page would lose half of its list
+        for repos in ([repo("A"), repo("B")], [repo("A"), repo("C"), repo("New")]):
+            code, out, text = run(repos)
+            self.assertNotEqual(code, 0, out)
+            self.assertEqual(text, "old text\n")
+
+    def test_two_thirds_of_the_placed_repos_is_enough(self):
+        # three of four placed (the fourth was renamed, say) still gives a page
+        code, out, text = run([repo("A"), repo("B"), repo("C")])
+        self.assertEqual(code, 0, out)
+        self.assertIn("**C**", text)
+
+    def test_an_entry_without_a_name_is_left_out(self):
+        code, out, text = run([repo("A"), repo("B"), repo("C"), repo("D"), {"description": "no name"}, {"name": ""}])
+        self.assertEqual(code, 0, out)
+        self.assertIn("repos-4-", text)
+        self.assertNotIn("no name", text)
 
     def test_no_promise_about_the_hour(self):
         self.assertNotIn("6 hours", run([repo("A"), repo("B"), repo("C")])[2])
