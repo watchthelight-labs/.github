@@ -7,6 +7,9 @@ both are public. Run by .github/workflows/profile.yml every 6 hours; commits onl
   python tools/profile.py
 """
 import json
+import os
+import re
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -47,6 +50,9 @@ def main():
     import os
     site, repos = get(os.environ.get("PROFILE_SITE", SITE_JSON)), get(os.environ.get("PROFILE_REPOS", REPOS_JSON))
     by = {r["name"]: r for r in repos}
+    placed = [n for g in site["groups"] for n in g["repos"]]
+    if 2 * sum(n in by for n in placed) < len(placed):
+        sys.exit(f"{len(by)} repos in the list, and most of the {len(placed)} that site.json places are missing: something is wrong with it, nothing written")
     groups = [dict(g) for g in site["groups"]]
     rest = sorted((n for n in by if not any(n in g["repos"] for g in groups)), key=str.lower)
     if rest:
