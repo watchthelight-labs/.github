@@ -32,12 +32,15 @@ jobs:
           if [ -n "$HOURS" ]; then s=$(date -u -d "-$HOURS hours" +%Y-%m-%dT%H:%M:%SZ)
           else s=$(gh run list -R "$GITHUB_REPOSITORY" -w upstream-watch -s success -L 1 --json createdAt --jq '.[0].createdAt // empty')
                [ -n "$s" ] || s=$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ); fi
-          echo "since=$s" >> "$GITHUB_OUTPUT"; echo "since $s"
+          # this run's own creation time ends the window; the next run starts from it, so no event is posted twice
+          u=$(gh run view "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" --json createdAt --jq .createdAt)
+          echo "since=$s" >> "$GITHUB_OUTPUT"; echo "until=$u" >> "$GITHUB_OUTPUT"; echo "since $s until $u"
       - name: post to Discord
         env:
           GITHUB_TOKEN: ${{ github.token }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           SINCE: ${{ steps.since.outputs.since }}
+          UNTIL: ${{ steps.since.outputs.until }}
           WATCH_REPOS: nullmoth/nvidia-macos-driver nullmoth/1401
           TEST: ${{ inputs.test && '1' || '0' }}
         run: python3 tools/upstream_watch.py

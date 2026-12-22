@@ -84,21 +84,6 @@ def chars(msg):
     return sum(len(e["title"]) + len(e.get("description") or "") + len(e["author"]["name"]) for e in msg["embeds"])
 
 
-class Mentions(unittest.TestCase):
-    def posted(self, body):
-        net = Net([comment(1, body, issue=2)])
-        run(net)
-        return len(embeds(net))
-
-    def test_the_handle_is_a_mention(self):
-        for body in ("@watchthelight please look", "thanks @WatchTheLight.", "(@watchthelight)", "hi\n@watchthelight"):
-            self.assertEqual(self.posted(body), 1, body)
-
-    def test_longer_handles_and_addresses_are_not(self):
-        for body in ("@watchthelight-labs thanks", "@watchthelightfoo", "mail admin@watchthelight.org", "see @watchthelight.org", "no mention"):
-            self.assertEqual(self.posted(body), 0, body)
-
-
 class Batches(unittest.TestCase):
     def test_a_burst_of_long_comments_fits_discords_limit(self):
         net = Net([comment(i, "x" * 2000, user="a-user-with-a-long-name-here") for i in range(1, 9)])
@@ -119,6 +104,42 @@ class Batches(unittest.TestCase):
         net = Net([comment(1, "a"), comment(1, "a")])
         run(net)
         self.assertEqual(len(embeds(net)), 1)
+
+
+class Mentions(unittest.TestCase):
+    def posted(self, body):
+        net = Net([comment(1, body, issue=2)])
+        run(net)
+        return len(embeds(net))
+
+    def test_the_handle_is_a_mention(self):
+        for body in ("@watchthelight please look", "thanks @WatchTheLight.", "(@watchthelight)", "hi\n@watchthelight"):
+            self.assertEqual(self.posted(body), 1, body)
+
+    def test_longer_handles_and_addresses_are_not(self):
+        for body in ("@watchthelight-labs thanks", "@watchthelightfoo", "mail admin@watchthelight.org", "see @watchthelight.org", "no mention"):
+            self.assertEqual(self.posted(body), 0, body)
+
+
+class Window(unittest.TestCase):
+    def test_consecutive_runs_post_an_event_once(self):
+        # created 5 s after run 2 was queued; both runs can already see it when they query
+        late = comment(1, "late", at="2026-12-01T10:10:05Z")
+        first, second = Net([late]), Net([late])
+        run(first, since="2026-12-01T10:00:00Z", until="2026-12-01T10:10:00Z")
+        run(second, since="2026-12-01T10:10:00Z", until="2026-12-01T10:20:00Z")
+        self.assertEqual(len(embeds(first)) + len(embeds(second)), 1)
+        self.assertEqual(len(embeds(second)), 1)
+
+    def test_the_window_includes_its_start(self):
+        net = Net([comment(1, "edge", at="2026-12-01T10:00:00Z")])
+        run(net)
+        self.assertEqual(len(embeds(net)), 1)
+
+    def test_older_events_are_not_posted(self):
+        net = Net([comment(1, "old", at="2026-12-01T09:59:59Z")])
+        run(net)
+        self.assertEqual(len(embeds(net)), 0)
 
 
 class Failures(unittest.TestCase):

@@ -2,7 +2,9 @@
 # <wtl> project: watchthelight-labs | file: tools/upstream_watch.py | author: watchthelight </wtl>
 """Posts upstream activity to Discord for each repo of WATCH_REPOS: watchthelight's PRs opened, comments and reviews
 on his PRs, his PRs being closed or merged, and @mentions. Run by .github/workflows/upstream-watch.yml every 10 minutes.
-SINCE (ISO time) is the start of the previous successful run, so nothing is posted twice or skipped."""
+It posts what happened from SINCE up to, not including, UNTIL (ISO times). The workflow gives it the creation time of
+the previous successful run and of this run, so the windows of two runs meet exactly: nothing is posted twice or
+skipped, however late a run starts. UNTIL defaults to now."""
 import json, os, re, sys, time, urllib.error, urllib.request, urllib.parse
 
 GH = "https://api.github.com"
@@ -11,9 +13,14 @@ HOOK = os.environ["DISCORD_WEBHOOK"]
 ME = os.environ.get("WATCH_USER", "watchthelight")
 REPOS = os.environ.get("WATCH_REPOS", "nullmoth/nvidia-macos-driver").split()
 SINCE = os.environ["SINCE"]
+UNTIL = os.environ.get("UNTIL") or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 # Discord: at most 10 embeds per message and 6000 characters of title, description and author name in all of them
 MAX_EMBEDS, MAX_CHARS = 10, 5500
 MENTION = re.compile(r"(?<!\w)@%s(?![\w-]|\.\w)" % re.escape(ME), re.I)   # the whole handle, not @watchthelight-labs or @watchthelight.org
+
+
+def inside(t):
+    return SINCE <= (t or "") < UNTIL
 
 
 def mentioned(text):
@@ -57,7 +64,7 @@ def post(title, url, body, color, who):
 for repo in REPOS:
     # issue and PR conversation comments
     for c in gh(f"/repos/{repo}/issues/comments", {"since": SINCE, "per_page": 100}):
-        if c["created_at"] < SINCE or c["user"]["login"] == ME:
+        if not inside(c["created_at"]) or c["user"]["login"] == ME:
             continue
         it = issue(c["issue_url"])
         mine = it["user"]["login"] == ME and "pull_request" in it
@@ -66,7 +73,7 @@ for repo in REPOS:
             post(f"{repo} #{it['number']}: {kind} by {c['user']['login']}", c["html_url"], c["body"], 0x3498DB if mine else 0xF1C40F, c["user"]["login"])
     # review comments on code
     for c in gh(f"/repos/{repo}/pulls/comments", {"since": SINCE, "per_page": 100}):
-        if c["created_at"] < SINCE or c["user"]["login"] == ME:
+        if not inside(c["created_at"]) or c["user"]["login"] == ME:
             continue
         pr = issue(c["pull_request_url"])
         if pr["user"]["login"] == ME or mentioned(c["body"]):
@@ -76,20 +83,22 @@ for repo in REPOS:
     for pr in gh("/search/issues", {"q": f"repo:{repo} is:pr author:{ME} updated:>={SINCE[:19]}Z", "per_page": 100}):
         n = pr["number"]
         for rv in gh(f"/repos/{repo}/pulls/{n}/reviews", {"per_page": 100}):
-            if (rv.get("submitted_at") or "") >= SINCE and rv["user"]["login"] != ME:
+            if inside(rv.get("submitted_at")) and rv["user"]["login"] != ME:
                 post(f"{repo} #{n}: review {rv['state'].lower().replace('_', ' ')} by {rv['user']['login']}", rv["html_url"],
                      rv.get("body"), 0x9B59B6, rv["user"]["login"])
-        if pr.get("closed_at") and pr["closed_at"] >= SINCE:
+        if inside(pr.get("closed_at")):
             full = gh(f"/repos/{repo}/pulls/{n}")
             merged = bool(full.get("merged_at"))
             post(f"{repo} #{n} {'MERGED' if merged else 'closed'}: {pr['title']}", pr["html_url"],
                  f"by {(full.get('merged_by') or {}).get('login', '?') if merged else 'the maintainer'}", 0x2ECC71 if merged else 0xE74C3C, ME)
     # PRs he opened
     for it in gh("/search/issues", {"q": f"repo:{repo} is:pr author:{ME} created:>={SINCE[:19]}Z", "per_page": 100}):
+        if not inside(it["created_at"]):
+            continue
         post(f"{repo} #{it['number']}: your PR opened: {it['title']}", it["html_url"], it.get("body"), 0x2ECC71, ME)
     # mentions in new issue / PR bodies
     for it in gh("/search/issues", {"q": f"repo:{repo} mentions:{ME} created:>={SINCE[:19]}Z", "per_page": 100}):
-        if it["user"]["login"] != ME and mentioned(it.get("body")):
+        if inside(it["created_at"]) and it["user"]["login"] != ME and mentioned(it.get("body")):
             post(f"{repo} #{it['number']}: mentioned in a new {'PR' if 'pull_request' in it else 'issue'} by {it['user']['login']}",
                  it["html_url"], it.get("body"), 0xF1C40F, it["user"]["login"])
 
@@ -142,4 +151,4 @@ for batch in batches(unique):
     if not send(batch) and len(batch) > 1:
         for p in batch:   # one refused post must not take the others with it
             send([p])
-print(f"since {SINCE}: {len(unique)} post(s)")
+print(f"since {SINCE} until {UNTIL}: {len(unique)} post(s)")
