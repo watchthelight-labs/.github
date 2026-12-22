@@ -12,8 +12,10 @@ STATE_FILE (JSON, optional) holds the keys of the last 1000 events that went out
 last complete window. A key is the kind of the event and its address (for a close or merge also its time). The file is written after every message that
 Discord accepted, so a run that fails halfway and is run again posts only what is still missing. A window is complete
 when no search result was cut short (incomplete_results) and every message was delivered or refused for good.
-Events that cannot be read are skipped with a warning, so one broken item cannot stop the others. Posts that Discord
-refuses and warnings go to the job summary (GITHUB_STEP_SUMMARY). Mentions in code, in quotes and in inline code
+Events that cannot be read (missing field, null, 404 or 410 on a lookup) are skipped with a warning and do not keep the
+window open: an item that stays unreadable would otherwise block every later run. They are listed in the job summary, so
+they can be posted by hand. A message that arrived at Discord but whose reply was lost (timeout) is posted again by a
+rerun: delivery is at least once. Posts that Discord refuses and warnings go to the job summary (GITHUB_STEP_SUMMARY). Mentions in code, in quotes and in inline code
 are not mentions (quotes by decision, see QUOTED), and no message pings anybody (allowed_mentions)."""
 import contextlib, json, os, re, sys, time, urllib.error, urllib.request, urllib.parse
 
