@@ -43,5 +43,35 @@ class Forms(unittest.TestCase):
             self.assertIn(need, text)
 
 
+class Claims(unittest.TestCase):
+    """what the texts say about the other repos has to be true for them: 14 of the public repos have a form of their
+    own, and only some READMEs give the ioreg and log show commands"""
+    def text(self, name):
+        return (ROOT / name).read_text(encoding="utf-8")
+
+    def test_the_default_forms_are_said_to_be_for_repos_without_a_form_of_their_own(self):
+        self.assertRegex(self.text("SUPPORT.md"), r"(?i)no form of its own|without a form of its own")
+        self.assertRegex(self.text("CONTRIBUTING.md"), r"(?i)no form of its own|without a form of its own")
+
+    def test_no_text_says_that_every_readme_names_the_commands(self):
+        for name in ("SUPPORT.md", "CONTRIBUTING.md"):
+            text = self.text(name)
+            self.assertNotRegex(text, r"(?i)each repo's README names")
+            self.assertNotRegex(text, r"(?i)most repos list the exact")
+
+    def test_support_does_not_promise_a_hardware_report_form_in_every_repo(self):
+        self.assertNotIn("open an issue in that repo with the hardware report form", self.text("SUPPORT.md"))
+
+    def test_the_log_commands_name_a_repo_only_in_its_docs_and_have_no_loose_placeholder(self):
+        text = self.text("ISSUE_TEMPLATE/bug-report.yml")
+        self.assertNotIn("which the repo's README gives", text)      # XeGfxResident is in WTLIntelGfx's docs, not its README
+        prose = re.sub(r"```.*?```", "", text, flags=re.S)
+        self.assertNotRegex(prose.replace("`<Name>`", ""), r"<\w+>", "a bare <Name> is read as a tag")
+
+    def test_the_bug_form_does_not_send_one_repo_to_a_script_of_another(self):
+        # WTLWireless has its own form and its own report script
+        self.assertNotIn("mtk-report.sh", self.text("ISSUE_TEMPLATE/bug-report.yml"))
+
+
 if __name__ == "__main__":
     unittest.main()

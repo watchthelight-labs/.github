@@ -64,14 +64,13 @@ body:
     attributes:
       label: Logs
       description: |
-        Run these in Terminal and paste the output. Replace <Name> with the driver's name in ioreg, which the repo's README gives (XeGfxResident for WTLIntelGfx, WTLWireless or WTLWirelessBt for WTLWireless).
+        Run these in Terminal and paste the output. Replace `<Name>` with the driver's name in ioreg, which the repo's docs give (XeGfxResident for WTLIntelGfx).
         ```
         sw_vers
         kmutil showloaded --list-only | grep -iE "watchthelight|lilu|<Name>"
         ioreg -r -c <Name> -l -w0
         log show --last 10m --predicate 'eventMessage CONTAINS[c] "<Name>"' | tail -n 200
         ```
-        Wi-Fi: attach the archive from `bash tools/mtk-report.sh` in WTLWireless instead.
         After a panic: attach the newest panic*.ips from /Library/Logs/DiagnosticReports (or Console > Crash Reports).
       render: text
   - type: checkboxes

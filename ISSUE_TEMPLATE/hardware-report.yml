@@ -47,7 +47,7 @@ body:
     id: output
     attributes:
       label: Driver status
-      description: The ioreg or status command from the repo's README, for example `ioreg -r -c WTLWireless -l -w0 | grep MtkState`
+      description: The ioreg or status command from the repo's README or docs, if it gives one, for example `ioreg -r -c WTLWireless -l -w0 | grep MtkState`
       render: text
   - type: checkboxes
     id: redacted
