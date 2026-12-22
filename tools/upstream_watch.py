@@ -9,7 +9,7 @@ one hour ago. With HOURS the window starts at the earlier of HOURS ago and that 
 leave a gap.
 
 STATE_FILE (JSON, optional) holds the keys of the last 1000 events that went out, with their time, and the end of the
-last complete window. A key is the kind of the event and its address. The file is written after every message that
+last complete window. A key is the kind of the event and its address (for a close or merge also its time). The file is written after every message that
 Discord accepted, so a run that fails halfway and is run again posts only what is still missing. A window is complete
 when no search result was cut short (incomplete_results) and every message was delivered or refused for good.
 Events that cannot be read are skipped with a warning, so one broken item cannot stop the others. Posts that Discord
@@ -152,9 +152,10 @@ def issue(url):
 
 
 posts, queued = [], set()
-def post(kind, title, url, body, color, who):
-    """kind and address are the key of an event: a PR that was opened and then merged is two events"""
-    key = f"{kind} {url}" if kind else None      # the test message has none and always goes out
+def post(kind, title, url, body, color, who, at=""):
+    """kind and address are the key of an event: a PR that was opened and then merged is two events. A close or merge
+    also has its time (at), so a PR closed again after a reopen is a new event."""
+    key = f"{kind} {url} {at}".strip() if kind else None      # the test message has none and always goes out
     if key and (key in posted or key in queued):
         return
     queued.add(key)
@@ -197,7 +198,7 @@ for repo in REPOS:
                 full = gh(f"/repos/{repo}/pulls/{n}")
                 merged = bool(full.get("merged_at"))
                 post("merged" if merged else "closed", f"{repo} #{n} {'MERGED' if merged else 'closed'}: {pr['title']}", pr["html_url"],
-                     f"by {(full.get('merged_by') or {}).get('login', '?') if merged else 'the maintainer'}", 0x2ECC71 if merged else 0xE74C3C, ME)
+                     f"by {(full.get('merged_by') or {}).get('login', '?') if merged else 'the maintainer'}", 0x2ECC71 if merged else 0xE74C3C, ME, pr["closed_at"])
     # PRs he opened
     for it in gh("/search/issues", {"q": f"repo:{repo} is:pr author:{ME} created:>={SINCE[:19]}Z", "per_page": 100}):
         with guard(repo, "opened PR", it):

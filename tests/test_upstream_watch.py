@@ -275,6 +275,21 @@ class Repeat(unittest.TestCase):
         out = run(Net([]), STATE_FILE=path)
         self.assertNotIn("::warning::", out)
 
+    def test_a_pr_closed_again_after_a_reopen_is_posted_again(self):
+        path = state_file()
+        def close(at):
+            pr = pr_item(created="2026-12-01T09:00:00Z", closed=at)
+            return Net(searches=[("updated:", [pr]), ("created:", [])], routes={f"/repos/{REPO}/pulls/7": {"merged_at": None}})
+        first = close("2026-12-01T10:03:00Z")
+        run(first, STATE_FILE=path)
+        self.assertEqual(len(embeds(first)), 1)
+        second = close("2026-12-01T10:13:00Z")
+        run(second, STATE_FILE=path, since="2026-12-01T10:10:00Z", until="2026-12-01T10:20:00Z")
+        self.assertEqual(len(embeds(second)), 1)
+        rerun = close("2026-12-01T10:13:00Z")
+        run(rerun, STATE_FILE=path, since="2026-12-01T10:10:00Z", until="2026-12-01T10:20:00Z")
+        self.assertEqual(rerun.sent, [])
+
     def test_without_a_state_file_a_rerun_posts_again(self):
         # the old way: the window decides, nothing is remembered
         for _ in range(2):
