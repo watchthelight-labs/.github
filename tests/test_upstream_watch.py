@@ -256,6 +256,25 @@ class Repeat(unittest.TestCase):
         run(again, STATE_FILE=path)
         self.assertEqual(again.sent, [])
 
+    def test_a_state_file_that_is_not_an_object_is_a_warning_too(self):
+        for text in ("[]", "null", '"x"', "5"):
+            path = state_file()
+            os.makedirs(os.path.dirname(path))
+            with open(path, "w") as f:
+                f.write(text)
+            net = Net([comment(1, "a")])
+            out = run(net, STATE_FILE=path, LAST_RUN="2026-12-01T09:00:00Z", since=None)
+            self.assertIn("::warning::", out, text)
+            self.assertEqual(len(embeds(net)), 1, text)
+            # the run writes a good file over the bad one, so the next run is not stuck
+            self.assertEqual(len(read_state(path)["posted"]), 1, text)
+
+    def test_a_good_state_file_gives_no_warning(self):
+        path = state_file()
+        run(Net([comment(1, "a")]), STATE_FILE=path)
+        out = run(Net([]), STATE_FILE=path)
+        self.assertNotIn("::warning::", out)
+
     def test_without_a_state_file_a_rerun_posts_again(self):
         # the old way: the window decides, nothing is remembered
         for _ in range(2):

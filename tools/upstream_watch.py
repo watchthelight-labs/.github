@@ -50,7 +50,7 @@ def load_state():
         posted = {str(k): str(v) for k, v in d["posted"].items()}
         until = d.get("until")
         return posted, until if isinstance(until, str) and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", until) else "", True
-    except (OSError, ValueError, KeyError, AttributeError) as e:
+    except (OSError, ValueError, KeyError, AttributeError, TypeError) as e:
         print(f"::warning::state file {STATE_FILE} is not usable ({type(e).__name__}), going by the last successful run")
         return {}, "", False
 
