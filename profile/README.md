@@ -10,16 +10,16 @@ Each repo has its own pages on **[labs.watchthelight.org](https://labs.watchthel
 
 | | | |
 |---|---|---|
-| [**WTLNvidiaGfx**](https://labs.watchthelight.org/WTLNvidiaGfx/) | Fork of NullMoth's NVIDIA Metal driver for macOS, kept for one RTX 5070 Laptop (10DE:2D18) in a Legion 5 15IAX10 on Tahoe: 115 W TGP... | [![release](https://img.shields.io/github/v/release/watchthelight-labs/WTLNvidiaGfx?style=flat-square&labelColor=0d0e12&color=4d7a51&label=)](https://labs.watchthelight.org/WTLNvidiaGfx/releases/) |
-| [**WTLIntelGfx**](https://labs.watchthelight.org/WTLIntelGfx/) | Intel Xe graphics acceleration for macOS and Hackintosh: Metal and Vulkan on Iris Xe, Intel Arc and Core Ultra (Meteor Lake, Arrow Lake)... | [![release](https://img.shields.io/github/v/release/watchthelight-labs/WTLIntelGfx?style=flat-square&labelColor=0d0e12&color=4d7a51&label=)](https://labs.watchthelight.org/WTLIntelGfx/releases/) |
-| [**WTLHybridGfx**](https://labs.watchthelight.org/WTLHybridGfx/) | Hybrid graphics for macOS on the Lenovo Legion 5 15IAX10: NVIDIA Optimus-style dGPU power control, render offload and the panel mux... |  |
+| [**WTLNvidiaGfx**](https://labs.watchthelight.org/WTLNvidiaGfx/) | Fork of NullMoth's NVIDIA Metal driver for macOS (PolyForm Noncommercial 1.0.0, credit NullMoth Systems), kept for one RTX 5070 Laptop... | [![release](https://img.shields.io/github/v/release/watchthelight-labs/WTLNvidiaGfx?style=flat-square&labelColor=0d0e12&color=4d7a51&label=)](https://labs.watchthelight.org/WTLNvidiaGfx/releases/) |
+| [**WTLIntelGfx**](https://labs.watchthelight.org/WTLIntelGfx/) | Intel Xe graphics acceleration for macOS and Hackintosh: Metal and Vulkan on Arrow Lake and Meteor Lake iGPUs, first stages on Iris Xe... | [![release](https://img.shields.io/github/v/release/watchthelight-labs/WTLIntelGfx?style=flat-square&labelColor=0d0e12&color=4d7a51&label=)](https://labs.watchthelight.org/WTLIntelGfx/releases/) |
+| [**WTLHybridGfx**](https://labs.watchthelight.org/WTLHybridGfx/) | Built, not yet run on hardware: hybrid graphics for macOS on the Lenovo Legion 5 15IAX10. NVIDIA Optimus-style dGPU power control... |  |
 
 ### Wi-Fi & Bluetooth
 
 | | | |
 |---|---|---|
 | [**WTLWireless**](https://labs.watchthelight.org/WTLWireless/) | MediaTek MT7925 (Filogic 360, Wi-Fi 7, AMD RZ717) Wi-Fi and Bluetooth for macOS Hackintosh: one kext for OpenCore with macOS's own Wi-Fi... | [![release](https://img.shields.io/github/v/release/watchthelight-labs/WTLWireless?style=flat-square&labelColor=0d0e12&color=4d7a51&label=)](https://labs.watchthelight.org/WTLWireless/releases/) |
-| [**WTLLegionBtFix**](https://labs.watchthelight.org/WTLLegionBtFix/) | Lilu plugin for macOS Tahoe 26.7.1 (25G241) and 26.7.2 (25G332): two in-memory patches to bluetoothd for the MediaTek MT7925 Bluetooth... | [![release](https://img.shields.io/github/v/release/watchthelight-labs/WTLLegionBtFix?style=flat-square&labelColor=0d0e12&color=4d7a51&label=)](https://labs.watchthelight.org/WTLLegionBtFix/releases/) |
+| [**WTLLegionBtFix**](https://labs.watchthelight.org/WTLLegionBtFix/) | Lilu plugin for macOS Tahoe 26.7.1 to 26.7.3: two in-memory patches to bluetoothd for the MediaTek MT7925 Bluetooth controller (LE... | [![release](https://img.shields.io/github/v/release/watchthelight-labs/WTLLegionBtFix?style=flat-square&labelColor=0d0e12&color=4d7a51&label=)](https://labs.watchthelight.org/WTLLegionBtFix/releases/) |
 
 ### Platform & power
 
@@ -41,7 +41,7 @@ Each repo has its own pages on **[labs.watchthelight.org](https://labs.watchthel
 
 | | | |
 |---|---|---|
-| [**WTLLegionOpenCore**](https://labs.watchthelight.org/WTLLegionOpenCore/) | OpenCore 1.0.8 EFI, ACPI tables and config for macOS Tahoe 26.7.2 and Sequoia on the Lenovo Legion 5 15IAX10 (Core Ultra 9 275HX Arrow... |  |
+| [**WTLLegionOpenCore**](https://labs.watchthelight.org/WTLLegionOpenCore/) | OpenCore 1.0.8 EFI, ACPI tables and config for macOS Tahoe 26.7.3 and Sequoia on the Lenovo Legion 5 15IAX10 (Core Ultra 9 275HX Arrow... |  |
 
 ### Testing tools
 
