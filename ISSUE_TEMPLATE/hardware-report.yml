@@ -35,7 +35,7 @@ body:
     id: versions
     attributes:
       label: macOS build, OpenCore version, kext and version
-      placeholder: 15.8.1 (24H32), OpenCore 1.0.8, MtkBt 0.2.4
+      placeholder: 15.8.1 (24H32), OpenCore 1.0.8, WTLWireless 0.15.5
     validations:
       required: true
   - type: textarea
@@ -47,7 +47,7 @@ body:
     id: output
     attributes:
       label: Driver status
-      description: The ioreg or status command from the repo's README, for example `ioreg -rc MtkBt -l | grep MtkBt`
+      description: The ioreg or status command from the repo's README or docs, if it gives one, for example `ioreg -r -c WTLWireless -l -w0 | grep MtkState`
       render: text
   - type: checkboxes
     id: redacted

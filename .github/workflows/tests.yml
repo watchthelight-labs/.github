@@ -1,0 +1,17 @@
+# <wtl> project: watchthelight-labs | file: .github/workflows/tests.yml | author: watchthelight </wtl>
+# The tests of the tools in this repo (python -m unittest discover -s tests), on every push and pull request.
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - run: python3 -m pip install --quiet --require-hashes -r requirements.txt
+      - run: python3 -m unittest discover -s tests

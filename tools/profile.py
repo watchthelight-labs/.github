@@ -2,11 +2,14 @@
 # <wtl> project: watchthelight-labs | file: tools/profile.py | author: watchthelight </wtl>
 """Write profile/README.md (the org's front page on github.com) from the same data as labs.watchthelight.org:
 the site's site.json (groups, blurbs) and its repos.json (the live repo list it was built from). No tokens needed:
-both are public. Run by .github/workflows/profile.yml every 6 hours; commits only when the text changed.
+both are public. Run on a schedule by .github/workflows/profile.yml; commits only when the text changed.
 
   python tools/profile.py
 """
 import json
+import os
+import re
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -24,20 +27,32 @@ def get(url):
         return json.load(r)
 
 
+def short(text, limit=140):
+    """cut at a word; a sentence that names the licence or gives credit stays"""
+    if len(text) <= limit:
+        return text
+    cut = text[:limit - 3].rsplit(" ", 1)[0].rstrip(".,;:") + "..."
+    keep = [s for s in re.split(r"(?<=\.)\s+", text)[1:] if re.search(r"PolyForm|\bcredit", s) and s not in cut]
+    return " ".join([cut, *keep])
+
+
 def row(r):
     n = r["name"]
-    rel = (f"[![release](https://img.shields.io/github/v/release/{ORG}/{n}?{B}&color=4d7a51&label=)]"
+    # include_prereleases: a repo with nothing but pre-releases gets "no releases or repo not found" otherwise
+    rel = (f"[![release](https://img.shields.io/github/v/release/{ORG}/{n}?{B}&color=4d7a51&label=&include_prereleases)]"
            f"(https://labs.watchthelight.org/{n}/releases/)") if r.get("release") else ""
-    desc = (r.get("description") or "").replace("|", "/")
-    if len(desc) > 140:
-        desc = desc[:137].rsplit(" ", 1)[0].rstrip(".,;:") + "..."
+    desc = short(" ".join((r.get("description") or "").split()))      # one line: a line break would split the table row
+    desc = re.sub(r"([\[\]*`\\|])", r"\\\1", desc.replace("&", "&amp;").replace("<", "&lt;"))      # it is text, not markdown
     return f"| [**{n}**](https://labs.watchthelight.org/{n}/) | {desc} | {rel} |"
 
 
 def main():
-    import os
     site, repos = get(os.environ.get("PROFILE_SITE", SITE_JSON)), get(os.environ.get("PROFILE_REPOS", REPOS_JSON))
+    repos = [r for r in repos if isinstance(r, dict) and r.get("name")]
     by = {r["name"]: r for r in repos}
+    placed = [n for g in site["groups"] for n in g["repos"]]
+    if 3 * sum(n in by for n in placed) < 2 * len(placed):
+        sys.exit(f"{len(by)} repos in the list, and fewer than two thirds of the {len(placed)} that site.json places are there: something is wrong with it, nothing written")
     groups = [dict(g) for g in site["groups"]]
     rest = sorted((n for n in by if not any(n in g["repos"] for g in groups)), key=str.lower)
     if rest:
@@ -66,7 +81,7 @@ def main():
         if not items:
             continue
         out += ["", f"### {g['title']}", "", "| | | |", "|---|---|---|"] + [row(r) for r in items]
-    out += ["", "<sub>Generated from the live repo list every 6 hours by tools/profile.py.</sub>", ""]
+    out += ["", "<sub>Generated from the live repo list about once a day by tools/profile.py.</sub>", ""]
     text = "\n".join(out)
     p = ROOT / "profile" / "README.md"
     old = p.read_text(encoding="utf-8") if p.exists() else ""

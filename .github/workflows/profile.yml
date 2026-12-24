@@ -1,6 +1,7 @@
 # <wtl> project: watchthelight-labs | file: .github/workflows/profile.yml | author: watchthelight </wtl>
-# Every 6 hours (after the site rebuild): regenerate profile/README.md from labs.watchthelight.org's data and
-# commit it when it changed.
+# On a schedule (after the site rebuild): regenerate profile/README.md from labs.watchthelight.org's data and commit it
+# when it changed. Written as every 6 hours, but GitHub starts such runs late or drops them: once or twice a day in
+# December 2026.
 name: profile
 on:
   schedule:
@@ -14,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - run: python3 tools/profile.py
       - name: commit if changed
         run: |
@@ -23,3 +24,8 @@ jobs:
           git config user.email admin@watchthelight.org
           git commit -am "profile: refresh from the live repo list"
           git push
+      # GitHub switches scheduled workflows off after 60 days without repository activity, for upstream-watch too.
+      # The profile rarely changes, so add an empty commit when the newest is older than 30 days (the job's own token).
+      - name: keep the schedules enabled
+        if: always()          # also when the profile step failed: that is when the repo is quiet
+        run: python3 tools/keepalive.py
